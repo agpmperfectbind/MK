@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BloxBug • Support Portal</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Vector Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #06070d;
+            --bg-secondary: #0c0e17;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent: #ff2b53; /* Roblox Crimson */
+            --accent-glow: rgba(255, 43, 83, 0.2);
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --glass-blur: blur(16px);
+        }
+
+        [data-theme="indigo"] {
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.2);
+        }
+        [data-theme="emerald"] {
+            --accent: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.2);
+        }
+        [data-theme="amber"] {
+            --accent: #f59e0b;
+            --accent-glow: rgba(245, 158, 11, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Ambient Dynamic Background Canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .content-container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem 5rem 1.5rem;
+        }
+
+        /* Navigation Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 2rem;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border-radius: 18px;
+            margin-bottom: 2rem;
+        }
+
+        .logo {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.4rem;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo span {
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        /* Customization Palette */
+        .color-selector {
+            display: flex;
+            gap: 0.4rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.35rem 0.6rem;
+            border-radius: 50px;
+            border: 1px solid var(--card-border);
+        }
+
+        .color-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s;
+        }
+
+        .color-dot:hover {
+            transform: scale(1.2);
+        }
+
+        .dot-red { background-color: #ff2b53; }
+        .dot-indigo { background-color: #6366f1; }
+        .dot-emerald { background-color: #10b981; }
+        .dot-amber { background-color: #f59e0b; }
+
+        .btn-toggle-guide {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: background 0.2s;
+        }
+
+        .btn-toggle-guide:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Documentation/Setup Guide Area */
+        .guide-box {
+            display: none;
+            background: rgba(12, 14, 23, 0.95);
+            border: 1px solid var(--accent);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .guide-box h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            margin-bottom: 1rem;
+            color: var(--accent);
+        }
+
+        .guide-box ol {
+            padding-left: 1.25rem;
+            line-height: 1.6;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .guide-box li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Form Layout */
+        .main-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+
+        /* Navigation Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 1rem;
+        }
+
+        .tab-btn {
+            background: none;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 600;
+            padding: 0.6rem 1.2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            color: var(--text-primary);
+            background: var(--accent-glow);
+            border-color: var(--accent);
+        }
+
+        .tab-btn:hover:not(.active) {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .form-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .form-header h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Input Controls */
+        .grid-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            padding: 0.85rem 1.2rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: var(--accent);
+            background-color: rgba(0,0,0,0.3);
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        /* Styled Submit Button */
+        .btn-submit {
+            width: 100%;
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 1rem;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+
+        .btn-submit:disabled {
+            background: #4b5563;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Message Banners */
+        .banner {
+            display: none;
+            padding: 1rem 1.25rem;
+            border-radius: 12px;
+            margin-top: 1.5rem;
+            font-size: 0.95rem;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .banner-success {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid #10b981;
+            color: #10b981;
+        }
+
+        .banner-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid #ef4444;
+            color: #ef4444;
+        }
+
+        /* Setup Prompt overlay inside webhook empty state */
+        .webhook-warning {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid #f59e0b;
+            color: #f59e0b;
+            padding: 0.85rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .grid-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+            .main-card {
+                padding: 2rem 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Particle Background -->
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="content-container">
+        
+        <!-- Navigation Header -->
+        <header>
+            <div class="logo">
+                <i data-lucide="shield-alert"></i> Blox<span>Bug.</span>
+            </div>
+            
+            <div class="header-controls">
+                <div class="color-selector" title="Switch Accent Theme">
+                    <div class="color-dot dot-red" onclick="setAccent('red')"></div>
+                    <div class="color-dot dot-indigo" onclick="setAccent('indigo')"></div>
+                    <div class="color-dot dot-emerald" onclick="setAccent('emerald')"></div>
+                    <div class="color-dot dot-amber" onclick="setAccent('amber')"></div>
+                </div>
+                
+                <button class="btn-toggle-guide" id="toggle-guide-btn" onclick="toggleSetupGuide()">
+                    <i data-lucide="book-open"></i> Discord Setup
+                </button>
+            </div>
+        </header>
+
+        <!-- Hidden Setup Guide Card -->
+        <div class="guide-box" id="setup-guide">
+            <h3>Setup Discord Connection</h3>
+            <ol>
+                <li>In your Discord Server, right-click the text channel where you want bugs to go.</li>
+                <li>Select <strong>Edit Channel</strong>.</li>
+                <li>Go to <strong>Integrations</strong> > <strong>Webhooks</strong>.</li>
+                <li>Click <strong>Create Webhook</strong> (or <strong>New Webhook</strong>).</li>
+                <li>Click <strong>Copy Webhook URL</strong>.</li>
+                <li>Open this HTML file in a text editor. Scroll to the very bottom, locate the Webhook URL variables, and insert your URLs inside the single quotes. Save the file.</li>
+            </ol>
+        </div>
+
+        <!-- Main Form Container -->
+        <div class="main-card">
+            
+            <!-- Tab Switcher -->
+            <div class="tabs">
+                <button class="tab-btn active" id="tab-bug" onclick="switchTab('bug')">
+                    <i data-lucide="bug"></i> Report Bug
+                </button>
+                <button class="tab-btn" id="tab-dev" onclick="switchTab('dev')">
+                    <i data-lucide="message-square"></i> Talk to Dev
+                </button>
+            </div>
+
+            <!-- Missing Webhook Alert Prompt -->
+            <div class="webhook-warning" id="webhook-missing-warn">
+                <i data-lucide="info"></i>
+                <span><strong>Setup Notice:</strong> Webhook link missing. Click <strong>Discord Setup</strong> above to connect your channel.</span>
+            </div>
+
+            <!-- TAB 1: BUG REPORT FORM -->
+            <form id="bug-report-form">
+                <div class="form-header">
+                    <h2>Submit Bug Report</h2>
+                    <p>Provide details on structural gameplay issues, interface anomalies, or performance exceptions.</p>
+                </div>
+                
+                <div class="grid-row">
+                    <div class="form-group">
+                        <label for="username">Roblox Username</label>
+                        <input type="text" id="username" placeholder="Enter username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="userid">Roblox User ID <span style="font-size:0.7rem; color:var(--text-secondary);">(Optional)</span></label>
+                        <input type="number" id="userid" placeholder="e.g., 7971922482">
+                    </div>
+                </div>
+
+                <div class="grid-row">
+                    <div class="form-group">
+                        <label for="experience">Game/Experience Name</label>
+                        <input type="text" id="experience" placeholder="e.g., Blox Odyssey" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dateFound">Date Found</label>
+                        <input type="date" id="dateFound" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="title">Bug Title Summary</label>
+                    <input type="text" id="title" placeholder="Brief summary of the issue (e.g., Inventory UI resets upon item trade)" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Detailed Description & Reproduction steps</label>
+                    <textarea id="description" placeholder="1. Open menu&#10;2. Click trade panel&#10;3. Drag item...&#10;&#10;Specify what happened vs. expected behavior." required></textarea>
+                </div>
+
+                <div class="grid-row">
+                    <div class="form-group">
+                        <label for="severity">Severity Level</label>
+                        <select id="severity" required>
+                            <option value="">Choose Severity</option>
+                            <option value="Critical">Critical (Game Crash / Loss of Data)</option>
+                            <option value="High">High (In-game mechanism completely broken)</option>
+                            <option value="Medium">Medium (Minor feature issue / visual anomaly)</option>
+                            <option value="Low">Low (Spelling typo / cosmetic detail)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="platform">Platform Used</label>
+                        <select id="platform" required>
+                            <option value="">Choose Platform</option>
+                            <option value="PC">PC (Windows / macOS)</option>
+                            <option value="Mobile">Mobile (iOS / Android)</option>
+                            <option value="Console">Console (Xbox / PlayStation)</option>
+                            <option value="VR">VR Device</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="link">Screenshot/Video Link <span style="font-size:0.7rem; color:var(--text-secondary);">(Optional)</span></label>
+                    <input type="url" id="link" placeholder="e.g., https://imgur.com/yourlink or https://youtube.com/... ">
+                </div>
+
+                <button type="submit" class="btn-submit" id="submit-btn-bug">
+                    <i data-lucide="check-circle-2"></i> Submit Report
+                </button>
+            </form>
+
+            <!-- TAB 2: TALK TO DEV FORM -->
+            <form id="talk-to-dev-form" style="display: none;">
+                <div class="form-header">
+                    <h2>Message the Developer</h2>
+                    <p>Send suggestions, feature ideas, inquiries, or nice feedback directly to the team.</p>
+                </div>
+
+                <div class="grid-row">
+                    <div class="form-group">
+                        <label for="dev-username">Roblox Username</label>
+                        <input type="text" id="dev-username" placeholder="Enter username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dev-contact">Discord Handle or Contact <span style="font-size:0.7rem; color:var(--text-secondary);">(Optional)</span></label>
+                        <input type="text" id="dev-contact" placeholder="e.g., username#0000 or Twitter handle">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="dev-subject">Topic / Subject</label>
+                    <select id="dev-subject" required>
+                        <option value="">Choose Topic</option>
+                        <option value="Suggestion">Suggestion / Game Idea</option>
+                        <option value="General Question">General Question</option>
+                        <option value="In-game Compliment">Compliment / Feedback</option>
+                        <option value="Business/Collab">Business / Collaboration Inquiry</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="dev-message">Your Message</label>
+                    <textarea id="dev-message" placeholder="Type what you would like to share with the developer here..." required></textarea>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submit-btn-dev">
+                    <i data-lucide="send"></i> Send Message
+                </button>
+            </form>
+
+            <!-- Feedback Banner Indicators -->
+            <div class="banner banner-success" id="success-banner">
+                <i data-lucide="check"></i> <span id="success-text">Report successfully sent to Discord!</span>
+            </div>
+            <div class="banner banner-error" id="error-banner">
+                <i data-lucide="alert-triangle"></i> <span id="error-text">An issue occurred. Submission failed.</span>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Start layout icons
+        lucide.createIcons();
+
+        /* ------------------------------------------------------------------
+           1. Webhook Setup Parameters 
+        ------------------------------------------------------------------ */
+        // Webhook for Bug Reports (Mapped to your first Discord Webhook Link)
+        const BUG_WEBHOOK_URL = 'https://discord.com/api/webhooks/1511013273296830554/07tMpfnB2lwQNlMqmv4EP2c39T1r0qKH_mw6J_tdWUtrj1ejI_5cNTioJ6UG87tHf5FW'; 
+        
+        // Webhook for Direct Messages (Mapped to your second Discord Webhook Link)
+        const DEV_WEBHOOK_URL = 'https://discord.com/api/webhooks/1511013268720713829/xYG6zvRBsJ7MzdqHT_dQd1x8iDj4tEwzAlHjijv04AQEfxS8qubbwkx7LagqFuapo3Rf';
+
+        // Toggle visibility of empty webhook alert prompt
+        if (BUG_WEBHOOK_URL !== '' && DEV_WEBHOOK_URL !== '') {
+            document.getElementById('webhook-missing-warn').style.display = 'none';
+        }
+
+        // Set default date input value to current date
+        document.getElementById('dateFound').valueAsDate = new Date();
+
+        /* ------------------------------------------------------------------
+           2. Dynamic Theme Accent Engine
+        ------------------------------------------------------------------ */
+        function setAccent(color) {
+            const root = document.documentElement;
+            if (color === 'indigo') root.setAttribute('data-theme', 'indigo');
+            else if (color === 'emerald') root.setAttribute('data-theme', 'emerald');
+            else if (color === 'amber') root.setAttribute('data-theme', 'amber');
+            else root.removeAttribute('data-theme');
+        }
+
+        function toggleSetupGuide() {
+            const guide = document.getElementById('setup-guide');
+            const btn = document.getElementById('toggle-guide-btn');
+            if (guide.style.display === 'block') {
+                guide.style.display = 'none';
+                btn.innerHTML = `<i data-lucide="book-open"></i> Discord Setup`;
+            } else {
+                guide.style.display = 'block';
+                btn.innerHTML = `<i data-lucide="chevron-up"></i> Hide Guide`;
+            }
+            lucide.createIcons();
+        }
+
+        /* ------------------------------------------------------------------
+           3. Tab Switching Mechanism
+        ------------------------------------------------------------------ */
+        let activeTab = 'bug';
+        
+        function switchTab(tabName) {
+            activeTab = tabName;
+            
+            const tabBug = document.getElementById('tab-bug');
+            const tabDev = document.getElementById('tab-dev');
+            const formBug = document.getElementById('bug-report-form');
+            const formDev = document.getElementById('talk-to-dev-form');
+            const successBanner = document.getElementById('success-banner');
+            const errorBanner = document.getElementById('error-banner');
+
+            // Reset banners
+            successBanner.style.display = 'none';
+            errorBanner.style.display = 'none';
+
+            if (tabName === 'bug') {
+                tabBug.classList.add('active');
+                tabDev.classList.remove('active');
+                formBug.style.display = 'block';
+                formDev.style.display = 'none';
+            } else {
+                tabBug.classList.remove('active');
+                tabDev.classList.add('active');
+                formBug.style.display = 'none';
+                formDev.style.display = 'block';
+            }
+        }
+
+        /* ------------------------------------------------------------------
+           4. Form Handling and Discord Webhook Submissions
+        ------------------------------------------------------------------ */
+        const formBug = document.getElementById('bug-report-form');
+        const formDev = document.getElementById('talk-to-dev-form');
+        const submitBtnBug = document.getElementById('submit-btn-bug');
+        const submitBtnDev = document.getElementById('submit-btn-dev');
+        const successBanner = document.getElementById('success-banner');
+        const successText = document.getElementById('success-text');
+        const errorBanner = document.getElementById('error-banner');
+        const errorText = document.getElementById('error-text');
+
+        // Map severity to hexadecimal colors for Discord embeds
+        const severityColors = {
+            'Critical': 16711680, // Red
+            'High': 16737792,     // Orange
+            'Medium': 16776960,   // Yellow
+            'Low': 65280          // Green
+        };
+
+        // --- SUBMIT BUG REPORT ---
+        formBug.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            successBanner.style.display = 'none';
+            errorBanner.style.display = 'none';
+
+            if (!BUG_WEBHOOK_URL) {
+                errorText.innerText = "Execution stopped: Bug Report Webhook URL is missing.";
+                errorBanner.style.display = 'flex';
+                return;
+            }
+
+            submitBtnBug.disabled = true;
+            submitBtnBug.innerHTML = `<i data-lucide="loader" class="loader-spin"></i> Processing Report...`;
+            lucide.createIcons();
+
+            const username = document.getElementById('username').value;
+            const userid = document.getElementById('userid').value || 'Not Provided';
+            const experience = document.getElementById('experience').value;
+            const dateFound = document.getElementById('dateFound').value;
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+            const severity = document.getElementById('severity').value;
+            const platform = document.getElementById('platform').value;
+            const link = document.getElementById('link').value || 'None';
+
+            const payload = {
+                embeds: [{
+                    title: `🐛 New Bug Report: ${title}`,
+                    color: severityColors[severity] || 3447003,
+                    fields: [
+                        { name: "👤 Reporter", value: `${username} (Roblox ID: ${userid})`, inline: true },
+                        { name: "🎮 Experience", value: experience, inline: true },
+                        { name: "📅 Date Found", value: dateFound, inline: true },
+                        { name: "🚨 Severity Level", value: severity, inline: true },
+                        { name: "💻 Platform", value: platform, inline: true },
+                        { name: "🔗 Screenshot/Video link", value: link, inline: false },
+                        { name: "📝 Description & Repro Steps", value: description, inline: false }
+                    ],
+                    timestamp: new Date().toISOString(),
+                    footer: { text: "BloxBug Reporter System" }
+                }]
+            };
+
+            try {
+                const response = await fetch(BUG_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    successText.innerText = "Report successfully sent to Discord!";
+                    successBanner.style.display = 'flex';
+                    formBug.reset();
+                    document.getElementById('dateFound').valueAsDate = new Date();
+                } else {
+                    const errData = await response.json().catch(() => ({}));
+                    errorText.innerText = `Discord Error: ${errData.message || response.statusText || response.status}`;
+                    errorBanner.style.display = 'flex';
+                }
+            } catch (err) {
+                console.error(err);
+                errorText.innerText = "Network error: Make sure you are connected to the internet.";
+                errorBanner.style.display = 'flex';
+            } finally {
+                submitBtnBug.disabled = false;
+                submitBtnBug.innerHTML = `<i data-lucide="check-circle-2"></i> Submit Report`;
+                lucide.createIcons();
+            }
+        });
+
+        // --- SUBMIT TALK TO DEV MESSAGE ---
+        formDev.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            successBanner.style.display = 'none';
+            errorBanner.style.display = 'none';
+
+            if (!DEV_WEBHOOK_URL) {
+                errorText.innerText = "Execution stopped: Talk to Dev Webhook URL is missing.";
+                errorBanner.style.display = 'flex';
+                return;
+            }
+
+            submitBtnDev.disabled = true;
+            submitBtnDev.innerHTML = `<i data-lucide="loader" class="loader-spin"></i> Sending Message...`;
+            lucide.createIcons();
+
+            const username = document.getElementById('dev-username').value;
+            const contact = document.getElementById('dev-contact').value || 'Not Provided';
+            const subject = document.getElementById('dev-subject').value;
+            const message = document.getElementById('dev-message').value;
+
+            const payload = {
+                embeds: [{
+                    title: `💬 New Message for Developer: ${subject}`,
+                    color: 6183921, // Custom violet color
+                    fields: [
+                        { name: "👤 Sender", value: username, inline: true },
+                        { name: "📞 Contact / Handle", value: contact, inline: true },
+                        { name: "📝 Message", value: message, inline: false }
+                    ],
+                    timestamp: new Date().toISOString(),
+                    footer: { text: "BloxBug Feedback System" }
+                }]
+            };
+
+            try {
+                const response = await fetch(DEV_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    successText.innerText = "Message successfully sent to the developer's Discord channel!";
+                    successBanner.style.display = 'flex';
+                    formDev.reset();
+                } else {
+                    const errData = await response.json().catch(() => ({}));
+                    errorText.innerText = `Discord Error: ${errData.message || response.statusText || response.status}`;
+                    errorBanner.style.display = 'flex';
+                }
+            } catch (err) {
+                console.error(err);
+                errorText.innerText = "Network error: Make sure you are connected to the internet.";
+                errorBanner.style.display = 'flex';
+            } finally {
+                submitBtnDev.disabled = false;
+                submitBtnDev.innerHTML = `<i data-lucide="send"></i> Send Message`;
+                lucide.createIcons();
+            }
+        });
+
+        // Spin animation injected directly for loading transition icon
+        const sheetStyle = document.createElement('style');
+        sheetStyle.innerHTML = `
+            .loader-spin {
+                animation: loopSpin 1s linear infinite;
+            }
+            @keyframes loopSpin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+        `;
+        document.head.appendChild(sheetStyle);
+
+        /* ------------------------------------------------------------------
+           5. Responsive Ambient Background Particles
+        ------------------------------------------------------------------ */
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let cursor = { x: null, y: null, gravityRadius: 110 };
+
+        const setCanvasBounds = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        };
+        setCanvasBounds();
+        window.addEventListener('resize', setCanvasBounds);
+
+        window.addEventListener('mousemove', (e) => {
+            cursor.x = e.clientX;
+            cursor.y = e.clientY;
+        });
+        window.addEventListener('mouseleave', () => {
+            cursor.x = null;
+            cursor.y = null;
+        });
+
+        class Dot {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.speedX = (Math.random() - 0.5) * 0.35;
+                this.speedY = (Math.random() - 0.5) * 0.35;
+                this.radius = Math.random() * 1.5 + 1;
+            }
+
+            render() {
+                const currentAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+                ctx.fillStyle = currentAccent;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                // Border limits check
+                if (this.x < 0 || this.x > canvas.width) this.speedX = -this.speedX;
+                if (this.y < 0 || this.y > canvas.height) this.speedY = -this.speedY;
+
+                // Gravity pull interaction on cursor hovering proximity
+                if (cursor.x !== null && cursor.y !== null) {
+                    let dX = cursor.x - this.x;
+                    let dY = cursor.y - this.y;
+                    let dist = Math.hypot(dX, dY);
+                    if (dist < cursor.gravityRadius) {
+                        const gravityIntensity = (cursor.gravityRadius - dist) / cursor.gravityRadius;
+                        this.x += (dX / dist) * gravityIntensity * 1.2;
+                        this.y += (dY / dist) * gravityIntensity * 1.2;
+                    }
+                }
+            }
+        }
+
+        const buildDots = () => {
+            particles = [];
+            const particleDensity = Math.min((canvas.width * canvas.height) / 10000, 80);
+            for (let i = 0; i < particleDensity; i++) {
+                particles.push(new Dot());
+            }
+        };
+        buildDots();
+        window.addEventListener('resize', buildDots);
+
+        const loop = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.render();
+                p.update();
+            });
+            requestAnimationFrame(loop);
+        };
+        loop();
+    </script>
+</body>
+</html>
